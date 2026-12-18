@@ -4,7 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Flip &amp; flow · An icosahedron with thirty right angles</title>
+<title>Flip &amp; Flow · An icosahedron with thirty right angles</title>
+<link rel="canonical" href="https://johncbowers.github.io/kat-flipandflow-viz/flip-and-flow.html">
+<meta name="description" content="Follow twelve disks through eight edge flips and thirty changes of inversive distance to build a right-angled icosahedral packing.">
+<meta name="author" content="John C. Bowers">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circle packings on the sphere">
+<meta property="og:title" content="Flip &amp; Flow · An icosahedron with thirty right angles">
+<meta property="og:description" content="Follow twelve disks through eight edge flips and thirty changes of inversive distance to build a right-angled icosahedral packing.">
+<meta property="og:url" content="https://johncbowers.github.io/kat-flipandflow-viz/flip-and-flow.html">
+<meta property="og:image" content="https://johncbowers.github.io/kat-flipandflow-viz/images/flip-and-flow-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Red and green diagonals mark an edge flip in a packing of twelve disks on the sphere.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flip &amp; Flow · An icosahedron with thirty right angles">
+<meta name="twitter:description" content="Follow twelve disks through eight edge flips and thirty changes of inversive distance to build a right-angled icosahedral packing.">
+<meta name="twitter:image" content="https://johncbowers.github.io/kat-flipandflow-viz/images/flip-and-flow-share.jpg">
+<meta name="twitter:image:alt" content="Red and green diagonals mark an edge flip in a packing of twelve disks on the sphere.">
 <style>
 :root{--ink:#1d232b;--muted:#626b77;--line:#dce1e6;--blue:#1d68ae;--open:#bc462c;--close:#047760;--bar:74px;--height:100vh;--height:100svh}
 *{box-sizing:border-box}
@@ -97,11 +115,13 @@ dialog .refs{font-size:13px;color:var(--muted);margin:0}
 @media(max-width:400px){h1{font-size:18px}.top{gap:8px}nav{gap:10px}nav a{font-size:12px}.actions{gap:4px;font-size:12px}.foot{font-size:11px}.actions button{width:27px}.actions select{width:46px}main,.top{padding:0 11px}h2{font-size:23px}.read{font-size:12px}}
 @media(max-width:735px) and (max-height:460px){:root{--panel:50svh}.foot{margin:0}.controls{margin:0}canvas{height:calc(var(--panel) - 65px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}canvas{transition:none}}
+h1{display:flex;align-items:center;white-space:nowrap}.gallery{display:inline-flex;align-items:center;color:#536779;padding:6px 9px 6px 0}.gallery:hover{color:#1d68ae}
+@media(max-width:380px){.gallery{padding-right:4px}.gallery svg{width:15px}.top{gap:5px}nav{gap:6px}.top h1{font-size:16px}}
 </style>
 </head>
 <body>
 <header><div class="top">
-<h1>Flip &amp; flow</h1>
+<h1><a class="gallery" href="index.html" title="Both visualizations" aria-label="Both visualizations"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg></a>Flip &amp; flow</h1>
 <nav aria-label="Steps"><a href="#build" aria-current="step"><small>01</small>Build</a><a href="#flip"><small>02</small>Flip</a><a href="#flow"><small>03</small>Flow</a></nav>
 <div class="actions">
 <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>

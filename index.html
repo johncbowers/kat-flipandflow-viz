@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Circle packings on the sphere · John C. Bowers</title>
+<link rel="canonical" href="https://johncbowers.github.io/kat-flipandflow-viz/">
+<meta name="description" content="Explore two interactive companions to John C. Bowers’s proof of the Koebe–Andre’ev–Thurston theorem by flow from tangency packings.">
+<meta name="author" content="John C. Bowers">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Circle packings on the sphere">
+<meta property="og:title" content="Circle packings on the sphere · John C. Bowers">
+<meta property="og:description" content="Explore two interactive companions to John C. Bowers’s proof of the Koebe–Andre’ev–Thurston theorem by flow from tangency packings.">
+<meta property="og:url" content="https://johncbowers.github.io/kat-flipandflow-viz/">
+<meta property="og:image" content="https://johncbowers.github.io/kat-flipandflow-viz/images/index-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two spherical packings from Flip &amp; Flow and CircleFlow.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Circle packings on the sphere · John C. Bowers">
+<meta name="twitter:description" content="Explore two interactive companions to John C. Bowers’s proof of the Koebe–Andre’ev–Thurston theorem by flow from tangency packings.">
+<meta name="twitter:image" content="https://johncbowers.github.io/kat-flipandflow-viz/images/index-share.jpg">
+<meta name="twitter:image:alt" content="Two spherical packings from Flip &amp; Flow and CircleFlow.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1d232b;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header,main,footer{width:min(100% - 64px,1040px);margin:auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:34px 0 21px;border-bottom:1px solid #dce1e6}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3.1vw,34px);font-weight:670;letter-spacing:-.04em;line-height:1.2}
+header p{font-size:15px;white-space:nowrap;color:#495460}
+main{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:clamp(28px,5vh,64px) 0}
+a{display:flex;flex-direction:column;align-items:center;text-decoration:none;text-align:center;color:inherit}
+a:focus-visible{outline:2px solid #1d68ae;outline-offset:6px}
+img{display:block;width:clamp(230px,39vh,342px);max-width:90%;height:auto;aspect-ratio:1}
+a+a img{transform:scale(1.045)}
+h2{display:flex;align-items:center;gap:9px;font-size:25px;font-weight:650;letter-spacing:-.035em;margin:20px 0 5px;line-height:1.3}
+svg{color:#1d68ae;transition:transform .18s}
+a:is(:hover,:focus-visible) h2{color:#1d68ae}
+a:is(:hover,:focus-visible) svg{transform:translateX(4px)}
+a p{max-width:354px;color:#465363;text-wrap:pretty}
+footer{padding:21px 0 30px;border-top:1px solid #dce1e6;font-size:14px;color:#545f6d;text-align:center;text-wrap:balance}
+cite{color:#333d49}
+@media(max-width:720px){
+ header,main,footer{width:calc(100% - 36px)}
+ header{display:block;text-align:center;padding:23px 0 16px}header p{margin-top:6px;font-size:14px}
+ main{grid-template-columns:1fr;padding:28px 0;gap:30px}
+ img{width:min(68vw,280px)}h2{margin:14px 0 5px;font-size:23px}
+ a p{font-size:15px;max-width:335px}footer{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){svg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Circle packings on the sphere</h1>
+<p>John C. Bowers</p>
+</header>
+<main>
+<a href="flip-and-flow.html">
+<img src="images/flip-and-flow.jpg" width="620" height="620" alt="A spherical packing mid-flip, with a red diagonal opening and a green diagonal closing.">
+<h2>Flip &amp; Flow <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></h2>
+<p>Start with three tangent disks and build an icosahedral packing with thirty right angles.</p>
+</a>
+<a href="circle-flow.html">
+<img src="images/circle-flow.jpg" width="600" height="600" alt="The five disks of a triangular bipyramid, with a changing edge between p and b.">
+<h2>CircleFlow <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></h2>
+<p>Explore two flows on a triangular bipyramid. One reverses. In the other, a disk shrinks to a point.</p>
+</a>
+</main>
+<footer>Interactive companions to <cite>A proof of the Koebe–Andre’ev–Thurston theorem via flow from tangency packings</cite></footer>
+</body>
+</html>
