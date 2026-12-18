@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://johncbowers.github.io/kat-flipandflow-viz/images/flip-and-flow-share.jpg">
 <meta name="twitter:image:alt" content="Red and green diagonals mark an edge flip in a packing of twelve disks on the sphere.">
 <style>
-:root{--ink:#1d232b;--muted:#626b77;--line:#dce1e6;--blue:#1d68ae;--open:#bc462c;--close:#047760;--bar:74px;--height:100vh;--height:100svh}
+:root{--ink:#1d232b;--muted:#626b77;--line:#dce1e6;--blue:#1d68ae;--open:#bc462c;--close:#047760;--contact-gold:#ffc040;--bar:74px;--height:100vh;--height:100svh}
 *{box-sizing:border-box}
 :root{--room:calc(var(--height) - var(--bar));--panel:var(--room);--offset:var(--bar)}
 html{scroll-behavior:smooth}
@@ -79,6 +79,12 @@ article>p:not(.kicker){font-size:16px;line-height:1.54;color:#3d4753;text-wrap:p
 .read span{color:var(--muted)}
 .read b{font-weight:590}
 .read .old,.old{color:var(--open)}.read .new,.new{color:var(--close)}
+#contact{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .35s ease,opacity .35s ease}
+#contact[inert]{grid-template-rows:0fr;opacity:0}
+.contact-space{min-height:0;overflow:clip}
+.contact-box{margin:0 0 12px;padding:12px 14px;border:1px solid var(--contact-gold);border-radius:4px;background:color-mix(in srgb,var(--contact-gold) 16%,white);font-size:14px}
+.contact-box p{margin:0 0 5px}
+.contact-box button{min-height:32px;padding:0;border:0;background:transparent;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .next{display:inline-flex;align-items:center;gap:10px;min-height:42px}
 .next span{font-size:19px;font-weight:400}
 small{font-size:12px}dialog{border:1px solid var(--line);padding:26px 30px;max-width:min(540px,94vw);max-height:90svh;color:inherit}
@@ -114,7 +120,7 @@ dialog .refs{font-size:13px;color:var(--muted);margin:0}
 }
 @media(max-width:400px){h1{font-size:18px}.top{gap:8px}nav{gap:10px}nav a{font-size:12px}.actions{gap:4px;font-size:12px}.foot{font-size:11px}.actions button{width:27px}.actions select{width:46px}main,.top{padding:0 11px}h2{font-size:23px}.read{font-size:12px}}
 @media(max-width:735px) and (max-height:460px){:root{--panel:50svh}.foot{margin:0}.controls{margin:0}canvas{height:calc(var(--panel) - 65px)}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}canvas{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}canvas,#contact{transition:none}}
 h1{display:flex;align-items:center;white-space:nowrap}.gallery{display:inline-flex;align-items:center;color:#536779;padding:6px 9px 6px 0}.gallery:hover{color:#1d68ae}
 @media(max-width:380px){.gallery{padding-right:4px}.gallery svg{width:15px}.top{gap:5px}nav{gap:6px}.top h1{font-size:16px}}
 </style>
@@ -179,6 +185,14 @@ h1{display:flex;align-items:center;white-space:nowrap}.gallery{display:inline-fl
 <p class="kicker">Step 3 of 3 · Shallow overlaps</p>
 <h2 id="flow-title">Set one angle at a time</h2>
 <p>Keep the icosahedral graph fixed. On the highlighted edge lower the inversive distance from 1 to 0. The overlap angle increases from 0° to 90°. The other 29 weights stay fixed.</p>
+<div id="contact" inert>
+<div class="contact-space">
+<div class="contact-box">
+<p><strong>A and F touch at the same point as B and C.</strong> The four sides of ABFC have weight 0. Theorem 4.2 allows this flat quadrilateral. AF stays a nonedge as we change BC.</p>
+<button id="replayContact" type="button">Replay this moment</button>
+</div>
+</div>
+</div>
 <p id="flowNote">Each completed edge turns <b class="new">green</b>. After the last flow, a Möbius transformation restores the symmetry of the icosahedron and preserves every angle.</p>
 <div class="read">
 <div><span>Edge</span><b></b></div>
@@ -381,6 +395,7 @@ const unit=a=>{const h=Math.hypot(...a);return a.map(x=>x/h)};
 const plus=(a,b,f=1)=>a.map((x,i)=>x+b[i]*f);
 const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
 const blue="#296ead",navy="#203c58",red="#c34629",green="#00826a",gold="#b37707";
+const goldFill=getComputedStyle(document.documentElement).getPropertyValue("--contact-gold").trim();
 const figures=Array.from(document.querySelectorAll("figure"));
 const pages=Array.from(document.querySelectorAll(".page"));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -511,6 +526,7 @@ function autoView(i,j,f){
   return transport(frames[k],mix(targets[k],targets[Math.min(29,k+1)],ease(time-k)));
 }
 const finalNote=$("flowNote").innerHTML;
+const contact=$("contact");
 function globe(s,j,f){
   const build=s.i===0,flip=s.i===1,flow=s.i===2,last=j===s.n-1;
   const {R,ctx,stroke,fill,circle,letter,scale}=prepare(s.canvas);
@@ -535,7 +551,7 @@ function globe(s,j,f){
   const alpha=k=>k===added?u:1;
   for(const [i,cap] of caps.entries()){
     const k=abc[i],color=keyColor(k),hot=color!==blue;
-    const paint=color===gold?"#ffc040":color===red?"#f58d6c":color===green?"#38bb9d":"#66a9df";
+    const paint=color===gold?goldFill:color===red?"#f58d6c":color===green?"#38bb9d":"#66a9df";
     fill(cap.fill,paint,alpha(k)*(hot?.48:flow?.235:.32));
     stroke(cap.back,color,1.2,alpha(k)*(hot?.55:.19),[2,4]);
   }
@@ -585,8 +601,9 @@ function globe(s,j,f){
   }
   if(flip)return [normalize?(f===1?"8 of 8 complete":"8 of 8 · Equalizing radii"):(j+1)+" of 8",
     m.leave+"  ·  "+measure(P,m.leave).toFixed(3),m.enter+"  ·  "+measure(P,m.enter).toFixed(3)];
-  const note=flat?"A and F now touch at the same point as B and C. The four sides of ABFC have weight 0. Theorem 4.2 allows this flat quadrilateral. AF stays a nonedge as we change BC.":
-    s.time===30?"Every disk now meets five neighbors at right angles. In this symmetric packing all twelve disks have the same angular radius, approximately 48.03°.":finalNote;
+  const showContact=flat||last;
+  if(contact.inert===showContact)contact.inert=!showContact;
+  const note=s.time===s.n?"Every disk now meets five neighbors at right angles. In this symmetric packing all twelve disks have the same angular radius, approximately 48.03°.":finalNote;
   if($("flowNote").innerHTML!==note)$("flowNote").innerHTML=note;
   if(normalize)return [f===1?"All 30 complete":"30 of 30 · Equalizing radii","0 on every edge","90° on every edge"];
   if(flat)return ["29 complete · BC next","1 on BC  ·  0 elsewhere","0° on BC  ·  90° elsewhere"];
@@ -638,6 +655,12 @@ function activate(i){
 function go(s,t){
   stop(s);s.time=clamp(t,0,s.n);s.seen=true;render(s);
 }
+$("replayContact").onclick=()=>{
+  const flow=scenes[2];
+  flow.follow.checked=true;
+  go(flow,flow.n-1);
+  play(flow);
+};
 for(const s of scenes){
   s.play.onclick=()=>s.playing?stop(s):play(s);
   s.slider.oninput=()=>go(s,Number(s.slider.value)/1000);
