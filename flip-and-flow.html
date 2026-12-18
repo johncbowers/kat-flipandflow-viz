@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Flip &amp; flow · An icosahedron with thirty right angles</title>
+<style>
+:root{--ink:#1d232b;--muted:#626b77;--line:#dce1e6;--blue:#1d68ae;--open:#bc462c;--close:#047760;--bar:74px;--height:100vh;--height:100svh}
+*{box-sizing:border-box}
+:root{--room:calc(var(--height) - var(--bar));--panel:var(--room);--offset:var(--bar)}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:#fff;font:15px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select,a{font:inherit;color:inherit;touch-action:manipulation}
+a{color:var(--blue);text-underline-offset:3px}
+button,select{border:1px solid var(--line);border-radius:3px;background:white;min-height:35px;padding:0 10px;cursor:pointer;white-space:nowrap}
+button:hover,select:hover{background:#f3f6f9}
+button:disabled{opacity:.36;cursor:default}
+button:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+main,.top{width:min(100%,1160px);padding:0 34px;margin:auto}
+header{position:sticky;top:0;z-index:3;background:white}
+.top,nav,.actions,.controls,.foot,.read{display:flex;align-items:center}
+.top{height:var(--bar);gap:32px;position:relative}
+.top:after{content:"";position:absolute;bottom:0;left:34px;right:34px;height:1px;background:var(--line)}
+h1{margin:0;font-size:25px;font-weight:680;letter-spacing:-1px;line-height:1.15}
+nav{margin-left:auto;gap:27px;height:100%}
+nav a,.next{text-decoration:none;font-weight:550;font-size:14px}
+nav a{display:flex;gap:6px;align-items:center;height:100%;border-bottom:2px solid transparent;color:var(--muted)}
+nav a[aria-current]{color:var(--blue);border-bottom-color:currentColor;z-index:1}
+nav a small{font-weight:400}nav a:hover,.next:hover{color:var(--blue);text-decoration:underline}
+.actions{gap:9px;font-size:13px}
+.actions button{font-size:16px;width:35px}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:clamp(32px,5vw,84px)}
+#visual{position:sticky;align-self:start;top:var(--bar);height:var(--panel);z-index:2;background:white;min-width:0}
+.page{min-height:var(--room);display:grid;align-items:center;padding:28px 0;scroll-margin-top:var(--offset)}
+.page:has(:focus-visible) article{opacity:1!important}
+figure{margin:0;position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;min-width:0}
+figure[inert] canvas{opacity:0}
+figure[inert]{pointer-events:none}
+figure[inert] :is(.controls,.foot){visibility:hidden}
+canvas{display:block;width:100%;height:clamp(100px,calc(var(--panel) - 160px),630px);cursor:grab;touch-action:pan-y;min-height:0;background:white;transition:opacity .48s ease-in-out}
+canvas:active{cursor:grabbing}
+.controls{gap:7px;margin:10px auto 0;max-width:570px;width:100%}
+.controls button{min-width:35px;line-height:1;display:grid;place-items:center;font-size:13px}
+.controls button svg{width:13px;height:14px}
+.controls .play{min-width:70px;border-color:var(--ink);background:var(--ink);color:white}
+.controls .play:hover{background:#384352}
+.controls .skip{border:0;padding:0 4px;min-width:26px}
+.controls output{font-size:13px;color:var(--muted);text-align:right;min-width:43px}
+input[type=range]{flex:1;min-width:20px;height:30px;cursor:pointer;accent-color:var(--blue);margin:0 3px}
+.foot{justify-content:center;gap:13px;margin-top:8px;min-height:34px;color:var(--muted);font-size:12.5px}
+.foot label{cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.foot input{margin:0;accent-color:var(--blue)}.foot button{font-size:inherit;border:0;color:var(--blue);min-height:32px;padding:0 4px}
+article{max-width:386px}
+.kicker{font-size:13px;color:var(--blue);font-weight:560;margin:0 0 10px}
+h2{font-size:clamp(29px,3.15vw,39px);line-height:1.1;letter-spacing:-.04em;font-weight:640;margin:0 0 18px;text-wrap:balance}
+p{margin:0 0 14px}
+article>p:not(.kicker){font-size:16px;line-height:1.54;color:#3d4753;text-wrap:pretty}
+.read{flex-direction:column;align-items:stretch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);gap:6px;padding:14px 0;margin:23px 0 20px;font-size:14px}
+.read div{display:flex;justify-content:space-between;gap:12px}
+.read span{color:var(--muted)}
+.read b{font-weight:590}
+.read .old,.old{color:var(--open)}.read .new,.new{color:var(--close)}
+.next{display:inline-flex;align-items:center;gap:10px;min-height:42px}
+.next span{font-size:19px;font-weight:400}
+small{font-size:12px}dialog{border:1px solid var(--line);padding:26px 30px;max-width:min(540px,94vw);max-height:90svh;color:inherit}
+dialog::backdrop{background:#20334c32}
+dialog h2{font-size:24px;margin-bottom:18px}
+dialog h3{font-size:16px;margin:15px 0 4px}
+dialog p{font-size:14px}
+dialog form{float:right;margin:-9px -12px 4px 8px}dialog form button{font-size:22px}
+dialog .refs{font-size:13px;color:var(--muted);margin:0}
+#failure{margin:30px auto;color:var(--open)}
+@media(max-width:910px){
+ main,.top{padding:0 22px}.top:after{left:22px;right:22px}main{gap:30px;grid-template-columns:minmax(0,1.46fr) minmax(270px,1fr)}
+ article>p:not(.kicker){font-size:15px}.read{margin:14px 0}.top{gap:24px}
+ .foot{font-size:12px;gap:8px}
+}
+@media(max-width:735px){
+ :root{--bar:55px;--panel:min(49svh,calc(94vw + 85px),495px);--offset:calc(var(--bar) + var(--panel));--room:calc(var(--height) - var(--offset))}
+ main,.top{padding:0 15px}.top:after{left:15px;right:15px}
+ .top{gap:13px}h1{font-size:21px}nav{gap:13px}nav a{font-size:13px}nav small{display:none}
+ .actions{gap:5px}.actions select{padding:0 4px}.actions button{width:31px;min-height:34px;padding:0}
+ main{display:block}
+ #visual{max-width:515px;margin:auto;border-bottom:1px solid var(--line)}
+ #visual:after{content:"";position:absolute;top:100%;width:100%;height:16px;background:linear-gradient(white,transparent);pointer-events:none}
+ .page{padding:18px 0 23px}
+ article{width:100%;max-width:515px;margin:0 auto}
+ canvas{height:calc(var(--panel) - 88px)}
+ .controls{margin-top:5px;gap:4px}.controls button{min-width:35px;min-height:39px;padding:0 7px}.controls .play{min-width:61px}
+ .foot{min-height:26px;margin-top:4px}.foot button{min-height:26px}
+ h2{font-size:26px;margin:0 0 9px}.kicker{margin-bottom:5px;font-size:12px}
+ article>p:not(.kicker){font-size:14px;line-height:1.4;margin:0 0 7px}
+ .read{font-size:13px;margin:11px 0 4px;padding:9px 0;gap:4px}
+ .next{min-height:37px;font-size:13px}
+}
+@media(max-width:400px){h1{font-size:18px}.top{gap:8px}nav{gap:10px}nav a{font-size:12px}.actions{gap:4px;font-size:12px}.foot{font-size:11px}.actions button{width:27px}.actions select{width:46px}main,.top{padding:0 11px}h2{font-size:23px}.read{font-size:12px}}
+@media(max-width:735px) and (max-height:460px){:root{--panel:50svh}.foot{margin:0}.controls{margin:0}canvas{height:calc(var(--panel) - 65px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}canvas{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<h1>Flip &amp; flow</h1>
+<nav aria-label="Steps"><a href="#build" aria-current="step"><small>01</small>Build</a><a href="#flip"><small>02</small>Flip</a><a href="#flow"><small>03</small>Flow</a></nav>
+<div class="actions">
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="help" aria-label="About the construction" aria-haspopup="dialog">?</button>
+</div></div></header>
+<noscript>This construction needs JavaScript enabled.</noscript>
+<div hidden id="failure" role="alert"></div>
+<main>
+<div id="visual" role="group" aria-label="Interactive spherical packing">
+<figure>
+<canvas role="img" tabindex="0" aria-label="Spherical packing with nine insertions. Drag or use arrow keys to rotate."></canvas>
+<div class="controls"></div>
+<figcaption class="foot"><label><input class="edges" type="checkbox" checked>Edges</label><label><input class="follow" type="checkbox" checked>Follow gap</label><button class="home">Reset view</button></figcaption>
+</figure>
+<figure inert>
+<canvas role="img" tabindex="0" aria-label="Eight spherical edge flips. Drag or use arrow keys to rotate."></canvas>
+<div class="controls"></div>
+<figcaption class="foot"><label><input class="edges" type="checkbox" checked>Edges</label><label><input class="follow" type="checkbox" checked>Follow flip</label><button class="home">Reset view</button></figcaption>
+</figure>
+<figure inert>
+<canvas role="img" tabindex="0" aria-label="Spherical packing with thirty edge flows. Drag or use arrow keys to rotate."></canvas>
+<div class="controls"></div>
+<figcaption class="foot"><label><input class="edges" type="checkbox" checked>Edges</label><label><input class="follow" type="checkbox" checked>Follow edge</label><button class="home">Reset view</button></figcaption>
+</figure>
+</div>
+<div id="story">
+<section id="build" class="page" aria-labelledby="build-title">
+<article>
+<p class="kicker">Step 1 of 3 · The starting packing</p>
+<h2 id="build-title">Twelve disks on a sphere</h2>
+<p>Our goal is an icosahedral packing with <strong>inversive distance 0 on all 30 edges</strong>. Each disk will meet its five neighbors at right angles.</p>
+<p>Start with three mutually tangent disks, A, B and C. Fill a triangular gap with a disk tangent to all three neighbors. Repeat in different gaps until we have twelve disks.</p>
+<div class="read">
+<div><span>Disks</span><b></b></div>
+<div><span>New disk</span><b></b></div>
+<div><span>Tangencies</span><b></b></div>
+</div>
+<a class="next" href="#flip"><span>↓</span>Scroll down to step 2 · Flip the edges</a>
+</article></section>
+<section id="flip" class="page" aria-labelledby="flip-title">
+<article>
+<p class="kicker">Step 2 of 3 · Flip and flow</p>
+<h2 id="flip-title">Change the neighbors</h2>
+<p>Release one tangency. Keep the other 29 while the <b class="old">old diagonal</b> opens. Stop when the two disks across the <b class="new">new diagonal</b> touch.</p>
+<p>Tangency occurs at inversive distance 1. Eight flips give us the icosahedron. A Möbius transformation then makes all twelve disks the same size.</p>
+<div class="read">
+<div><span>Flip</span><b></b></div>
+<div><span class="old">Opening</span><b class="old"></b></div>
+<div><span class="new">Closing</span><b class="new"></b></div>
+</div>
+<a class="next" href="#flow"><span>↓</span>Scroll down to step 3 · Set the angles</a>
+</article></section>
+<section id="flow" class="page" aria-labelledby="flow-title">
+<article>
+<p class="kicker">Step 3 of 3 · Shallow overlaps</p>
+<h2 id="flow-title">Set one angle at a time</h2>
+<p>Keep the icosahedral graph fixed. On the highlighted edge lower the inversive distance from 1 to 0. The overlap angle increases from 0° to 90°. The other 29 weights stay fixed.</p>
+<p id="flowNote">Each completed edge turns <b class="new">green</b>. After the last flow, a Möbius transformation restores the symmetry of the icosahedron and preserves every angle.</p>
+<div class="read">
+<div><span>Edge</span><b></b></div>
+<div><span>Inversive distance</span><b></b></div>
+<div><span>Overlap angle</span><b></b></div>
+</div>
+<a class="next" href="#build"><span>↑</span>Back to step 1</a>
+</article></section>
+</div>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+<form method="dialog"><button aria-label="Close">×</button></form>
+<h2 id="aboutTitle">Inside the construction</h2>
+<p>Scroll to change steps. Each plays once. Use the slider to scrub or the arrow buttons to visit exact configurations. Drag the sphere to look around. Reset view resumes the moving camera.</p>
+<h3>1. Fill nine gaps on the sphere</h3>
+<p>The first four disk centers form a regular tetrahedron. We put D through L in ABC, ABD, BCD, CAD, ADE, BDE, BDF, CDF and CDG, respectively. Each new disk adds three tangencies. The choice of gaps is ours.</p>
+<p>In normalized Lorentz coordinates, if X, Y and Z are mutually tangent, and W is tangent to all three, the other solution is 2(X + Y + Z) − W. This lets us fill each successive gap directly on the sphere. We start by looking at ABC, then rotate to see the gap on the other side.</p>
+<h3>2. Change the graph</h3>
+<p>Pin A, B and C. Both diagonals appear as guides. A dashed diagonal represents a pair that is separated. With the 29 common contacts fixed, the parameter <i>u</i> runs from 0 to 1 along (1 − <i>u</i>)(<i>d</i><sub>old</sub> − 1) = <i>u</i>(<i>d</i><sub>new</sub> − 1).</p>
+<p>We exchange AD → GH, BD → IJ, CD → KL, DE → HI, DF → JK, CK → FL, BI → EJ and DJ → IK.</p>
+<h3>3. Why all thirty angles can be right</h3>
+<p>In the icosahedron every three-cycle is a face and every four-cycle bounds two faces. Thus assigning zero to every edge meets the KAT conditions of §3.1. At the symmetric endpoint the angular radius is arccos(5<sup>−1/4</sup>), about 48°.</p>
+<p>Just before the last flow, A and F touch at the point where B and C touch. The four sides of ABFC have weight zero. Theorem 4.2 allows this flat quadrilateral. The last flow changes BC, leaving AF a nonedge.</p>
+<p>We pin ABC for 27 changes, then DIK for the remaining three. Both stages of motion use spherical disk vectors, the pinned Jacobian and Newton correction. Camera rotation only changes the view. The final Möbius transformations in steps 2 and 3 change the radii while preserving all inversive distances.</p>
+<p class="refs">Based on John C. Bowers, §6, with the tangency construction of <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1910.02327">Connelly and Gortler</a> and the rigidity results of <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1809.02006">Connelly, Gortler and Theran</a>.</p>
+</dialog>
+<script id="model">
+// The mathematical model. All disk positions are computed here, even while scrubbing.
+const Packing=(()=>{
+  const abc="ABCDEFGHIJKL", N=abc.length;
+  const gaps="ABC ABD BCD CAD ADE BDE BDF CDF CDG".split(" ");
+  const flips="AD-GH BD-IJ CD-KL DE-HI DF-JK CK-FL BI-EJ DJ-IK".split(" ").map(x=>x.split("-"));
+  const order="DI IK DK DL KL FK JK IJ EI HI DH DG GL FL FJ EJ EH GH AG AH AE BE BJ BF CF CL CG AC AB BC".split(" ");
+
+  const idx=k=>abc.indexOf(k);
+  const pair=(a,b)=>a<b?a+b:b+a;
+  const sides=f=>[pair(f[0],f[1]),pair(f[1],f[2]),pair(f[2],f[0])];
+  const mdot=(a,b)=>a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3];
+  const measure=(P,e)=>mdot(P[idx(e[0])],P[idx(e[1])]);
+  // Four equally sized caps. Their unit center directions are the vertices of a
+  // regular tetrahedron. The first gap of ABC is the one containing the south pole.
+  const t=Math.SQRT1_2,y=1/Math.sqrt(3),z=1/Math.sqrt(6);
+  const start=[[t,0,2*y,z],[t,1,-y,z],[t,-1,-y,z],[t,0,0,-3*z]];
+  const graphs=[sides("ABC")];
+  const opposite=new Map(),key=f=>Array.from(f).sort().join("");
+  for(const tri of gaps){
+    const k=abc[graphs.length+2];
+    if(k!=="D"){
+      // Reflect the other solution across the Lorentz span of this triple.
+      const old=start[idx(opposite.get(key(tri)))];
+      start.push(old.map((x,j)=>2*Array.from(tri,v=>start[idx(v)][j]).reduce((a,b)=>a+b,0)-x));
+    }
+    for(const v of tri)opposite.set(key(tri.replace(v,k)),v);
+    graphs.push(graphs.at(-1).concat(Array.from(tri,v=>pair(k,v))));
+  }
+  // Gaussian elimination with partial pivoting on a small augmented matrix.
+  function solve(A){
+    const n=A.length;
+    for(let i=0;i<n;i++){
+      let k=i;
+      for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[k][i]))k=j;
+      [A[i],A[k]]=[A[k],A[i]];
+      const row=A[i];
+      if(Math.abs(row[i])<1e-13)throw Error("Singular pinned matrix");
+      for(let j=i+1;j<n;j++){
+        const a=A[j],v=a[i]/row[i];
+        if(v)for(let l=i+1;l<=n;l++)a[l]-=v*row[l];
+      }
+    }
+    const X=new Float64Array(n);
+    for(let i=n-1;i>=0;i--){
+      let v=A[i][n];
+      for(let j=i+1;j<n;j++)v-=A[i][j]*X[j];
+      X[i]=v/A[i][i];
+    }
+    return X;
+  }
+  // Follow a one-dimensional manifold with a tangent predictor and Newton correction.
+  // For a flip use (1-u)(d_old-1) = u(d_new-1). At u=1 the new edge is tangent.
+  // On the sphere the independent parameter is the single active edge's weight.
+  function continuation(input,pins,rows,delta){
+    const flip=Array.isArray(delta);
+    const dim=4,free=Array.from(abc).filter(k=>!pins.includes(k));
+    const base=Array.from(abc,k=>dim*free.indexOf(k)), n=dim*free.length;
+    const moving=rows.filter(r=>base[idx(r[0][0])]>=0||base[idx(r[0][1])]>=0);
+    if(moving.length+free.length!==n)throw Error("Pinned row count");
+    const newRow=()=>new Float64Array(n+1);
+    function evaluate(X,u){
+      const A=[];
+      for(const k of free){
+        const i=idx(k),row=newRow(),v=X[i];
+        for(let h=0;h<4;h++)row[base[i]+h]=h?-v[h]:v[h];
+        row[n]=(-1-mdot(v,v))/2;
+        A.push(row);
+      }
+      function add(row,e,factor){
+        const i=idx(e[0]),j=idx(e[1]),p=X[i],q=X[j];
+        const w=mdot(p,q);
+        for(const [id,a,b] of [[i,p,q],[j,q,p]]){
+          const l=base[id];
+          if(l<0)continue;
+          for(let h=0;h<4;h++)row[l+h]+=factor*(h?-b[h]:b[h]);
+        }
+        return w;
+      }
+      for(const [e,w] of moving){
+        const row=newRow();row[n]=w-add(row,e,1);
+        A.push(row);
+      }
+      const last=A[n-1];
+      let rate=delta;
+      if(!flip)last[n]+=u*delta;
+      else{
+        last.fill(0);
+        const a=add(last,delta[0],1-u)-1,b=add(last,delta[1],-u)-1;
+        last[n]=u*b-(1-u)*a;
+        rate=a+b;
+      }
+      return {A,rate};
+    }
+    function step(start,u,v){
+      let X=start.map(p=>p.slice());
+      function apply(dx){
+        for(let i=0;i<N;i++)if(base[i]>=0)
+          for(let j=0;j<dim;j++)X[i][j]+=dx[base[i]+j];
+      }
+      const {A,rate}=evaluate(X,u);
+      for(const row of A)row[n]=0;
+      A[n-1][n]=rate*(v-u);
+      apply(solve(A));
+      for(let iter=0;iter<12;iter++){
+        const {A}=evaluate(X,v);
+        if(A.every(row=>Math.abs(row[n])<2e-12))return X;
+        apply(solve(A));
+      }
+      throw Error("Correction failed near "+v);
+    }
+    const count=flip?256:8,nodes=[input];
+    for(let i=1;i<=count;i++)nodes.push(step(nodes[i-1],(i-1)/count,i/count));
+    function at(u){
+      const i=Math.round(u*count);
+      return u===i/count?nodes[i]:step(nodes[i],i/count,u);
+    }
+    return {pins,at,last:nodes[count]};
+  }
+  const moves=[];
+  let X=start,edges=graphs.at(-1);
+  for(const change of flips){
+    const [leave,enter]=change,common=edges.filter(e=>e!==leave);
+    const m=continuation(X,"ABC",common.concat(leave).map(e=>[e,1]),change);
+    moves.push({...m,leave,enter,common});
+    X=m.last;edges=common.concat(enter);
+  }
+  // All flips used the same fixed ABC. One common Lorentz boost restores
+  // icosahedral symmetry without changing a single pairwise distance.
+  const phi=(1+Math.sqrt(5))/2;
+  const rapidity=Math.acosh(phi*Math.sqrt(3))-Math.acosh(t*Math.sqrt(3));
+  const raw=X;
+  function balance(u){
+    const a=Math.cosh(u*rapidity),b=Math.sinh(u*rapidity);
+    return raw.map(([T,x,y,z])=>[a*T+b*z,x,y,b*T+a*z]);
+  }
+  const sphere=balance(1),flows=[],weights=Object.fromEntries(edges.map(e=>[e,1]));
+  X=sphere;
+  for(const e of order){
+    const pins=sides("ABC").includes(e)?"DIK":"ABC";
+    const target=0, rest=edges.filter(k=>k!==e);
+    const m=continuation(X,pins,rest.concat(e).map(k=>[k,weights[k]]),target-1);
+    flows.push({...m,e,target,weights:{...weights}});
+    X=m.last;weights[e]=target;
+  }
+  // At a symmetric endpoint the sum of the disk vectors determines a
+  // preferred time axis. A boost taking it to (1,0,0,0) restores equal radii.
+  const total=[0,0,0,0].map((_,k)=>X.reduce((v,d)=>v+d[k],0));
+  const r=Math.hypot(...total.slice(1)),axis=total.slice(1).map(x=>x/r);
+  const rho=Math.atanh(r/total[0]);
+  function finish(u){
+    const a=Math.cosh(u*rho),b=Math.sinh(u*rho);
+    return X.map(([T,...v])=>{
+      const w=v.reduce((p,x,i)=>p+x*axis[i],0);
+      return [a*T-b*w,...v.map((x,i)=>x+axis[i]*((a-1)*w-b*T))];
+    });
+  }
+  return {abc,idx,gaps,start,graphs,flips,moves,balance,sphere,edges,flows,measure,order,finish};
+})();
+</script>
+<script>
+"use strict";
+(()=>{
+const $=id=>document.getElementById(id);
+if(typeof Packing==="undefined"){
+  $("failure").hidden=false;$("failure").textContent="The pinned continuation failed. Reload to recompute the packing.";return;
+}
+const {abc,idx,gaps,start,graphs,moves,balance,sphere,edges,flows,measure,finish}=Packing;
+const tau=Math.PI*2;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ease=t=>(t=clamp(t,0,1),t*t*(3-2*t));
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+const unit=a=>{const h=Math.hypot(...a);return a.map(x=>x/h)};
+const plus=(a,b,f=1)=>a.map((x,i)=>x+b[i]*f);
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const blue="#296ead",navy="#203c58",red="#c34629",green="#00826a",gold="#b37707";
+const figures=Array.from(document.querySelectorAll("figure"));
+const pages=Array.from(document.querySelectorAll(".page"));
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const buttons=(name,path,cls="")=>'<button class="'+cls+'" aria-label="'+name+'" title="'+name+'"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="'+path+'"/></svg></button>';
+const scenes=figures.map((el,i)=>{
+  const canvas=el.querySelector("canvas"),controller=el.querySelector(".controls");
+  const n=[gaps.length,moves.length,flows.length][i],step=["insertion","flip","edge"][i];
+  controller.innerHTML=buttons("Previous "+step,"M2 1h1.6v12H2z M12 1v12L4 7z")+
+   '<button class="play">Play</button>'+buttons("Next "+step,"M12 1h-1.6v12H12z M2 1v12l8-6z")+
+   '<input type="range" aria-label="Progress by '+step+'" step="1" min="0" max="'+1000*n+'" value="0"><output></output>'+
+   buttons("Finish step "+(i+1),"M1 2v10l5-5z M6 2v10l5-5z M12 1h1.5v12H12z","skip");
+  const [prev,play,next,finish]=controller.querySelectorAll("button");
+  return {el,i,n,canvas,controller,prev,play,next,finish,slider:controller.querySelector("input"),
+          output:controller.querySelector("output"),labels:pages[i].querySelectorAll(".read b"),
+          lines:el.querySelector(".edges"),follow:el.querySelector(".follow"),time:0,playing:false,seen:false};
+});
+function prepare(canvas){
+  const W=canvas.clientWidth,H=canvas.clientHeight,d=Math.min(devicePixelRatio||1,3);
+  if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){
+    canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);
+  }
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);ctx.translate(W/2,H/2);
+  ctx.lineCap=ctx.lineJoin="round";ctx.textAlign="center";ctx.textBaseline="middle";
+  const R=Math.min(W,H)*.474,scale=clamp(R/230,.76,1.28);
+  function stroke(path,color,w=1,opacity=1,dash=[]){
+    if(!path)return;
+    ctx.save();ctx.strokeStyle=color;ctx.lineWidth=w*scale;ctx.globalAlpha=opacity;
+    ctx.setLineDash(dash.map(x=>x*scale));ctx.stroke(path);ctx.restore();
+  }
+  function circle(x,y,r){
+    const path=new Path2D();path.arc(x,y,r,0,tau);return path;
+  }
+  function fill(path,color,opacity=1){
+    if(!path)return;
+    ctx.save();ctx.fillStyle=color;ctx.globalAlpha=opacity;ctx.fill(path);ctx.restore();
+  }
+  function letter(x,y,k,color,size,opacity=1){
+    ctx.save();ctx.font="600 "+size+"px -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+    ctx.globalAlpha=opacity;ctx.strokeStyle="white";ctx.lineWidth=3.6*scale;
+    ctx.strokeText(k,x,y+.5);ctx.fillStyle=color;ctx.fillText(k,x,y+.5);ctx.restore();
+  }
+  return {ctx,W,H,R,scale,stroke,fill,circle,letter};
+}
+// Split cap boundaries and shorter great circle arcs at the visible limb.
+function boundary(n,h,sin,R){
+  const [x,y,z]=n,w=Math.hypot(x,y),a=w>1e-12?x/w:1,b=w>1e-12?y/w:0;
+  function trace(lo,hi){
+    const path=new Path2D(),count=Math.max(10,Math.ceil((hi-lo)*Math.sqrt(R*sin*2.8)));
+    for(let i=0;i<=count;i++){
+      const t=lo+(hi-lo)*i/count, u=h*w-sin*z*Math.sin(t),v=sin*Math.cos(t);
+      path.lineTo(R*(u*a-v*b),-R*(u*b+v*a));
+    }
+    return path;
+  }
+  if(w<=h+1e-13){
+    const path=trace(0,tau); path.closePath();
+    return z<0?{back:path}:{front:path,fill:path};
+  }
+  const t=Math.asin(clamp(-h*z/(sin*w),-1,1)),stop=Math.PI-t;
+  const front=trace(t,stop),back=trace(stop,tau+t),fill=new Path2D(front);
+  const mid=Math.atan2(y,x),beta=Math.acos(clamp(h/w,0,1));
+  fill.arc(0,0,R,-mid+beta,-mid-beta,true);
+  fill.closePath();
+  return {front,back,fill};
+}
+// Shorter great-circle arcs, split into visible and hidden segments.
+function geodesic(a,b,R){
+  const angle=Math.acos(clamp(dot(a,b),-1,1)),n=Math.max(3,Math.ceil(angle*Math.sqrt(R*2)));
+  const front=new Path2D(),back=new Path2D();
+  let last=a,visible=a[2]>=0,cur=visible?front:back;
+  cur.moveTo(a[0]*R,-a[1]*R);
+  for(let i=1;i<=n;i++){
+    const u=Math.sin(angle*(1-i/n)),v=Math.sin(angle*i/n);
+    const p=i===n?b:unit(a.map((x,j)=>x*u+b[j]*v));
+    if((p[2]>=0)!==visible){
+      const frac=last[2]/(last[2]-p[2]),c=unit(last.map((x,j)=>x+frac*(p[j]-x)));
+      cur.lineTo(c[0]*R,-c[1]*R);
+      visible=!visible;cur=visible?front:back;cur.moveTo(c[0]*R,-c[1]*R);
+    }
+    cur.lineTo(p[0]*R,-p[1]*R);last=p;
+  }
+  return {front,back};
+}
+// Follow each new gap, then the changing quadrilateral, then the active edge.
+// A rotation of the camera has no effect on the disk coordinates.
+const center=(P,k)=>unit(P[idx(k)].slice(1));
+const mix=(x,y,t)=>unit(x.map((v,i)=>v*(1-t)+y[i]*t));
+const south=[0,0,-1],baseView=[[-1,0,0],[0,1,0],south];
+function transport([r,v,z],w){
+  const x=cross(z,w);
+  const y=unit(plus(plus(v,cross(x,v)),cross(x,cross(x,v)),1/(1+dot(z,w))));
+  return [unit(cross(y,w)),y,w];
+}
+const gapsView=gaps.map((_,j)=>mix(south,center(start,abc[j+3]),.45));
+const flipView=moves.map(m=>{
+  const P=m.at(.32);
+  return unit(Array.from(m.leave+m.enter,k=>center(P,k)).reduce((a,b)=>plus(a,b)));
+});
+const mids=flows.map(m=>unit(plus(center(m.at(.5),m.e[0]),center(m.at(.5),m.e[1]))));
+const targets=mids.map((_,i)=>unit([.04,.18,.56,.18,.04].reduce(
+  (v,w,l)=>plus(v,mids[clamp(i+l-2,0,29)],w),[0,0,0])));
+const frames=[transport(baseView,targets[0])];
+for(let i=1;i<targets.length;i++)frames.push(transport(frames.at(-1),targets[i]));
+// Finish on the fivefold axis through C with its neighbor G straight above it.
+const symmetric=finish(1),pole=center(symmetric,"C"),north=center(symmetric,"G");
+function autoView(i,j,f){
+  if(i===0&&j===0){
+    const a=Math.PI*ease((f-.2)/.65);
+    return [[Math.cos(a),0,-Math.sin(a)],[0,1,0],[Math.sin(a),0,Math.cos(a)]];
+  }
+  if(i<2){
+    const route=i===0?gapsView:flipView;
+    const z=mix(route[j-1]||south,route[j],ease(f/(i===0?.45:.27)));
+    if(j===route.length-1){
+      const to=i===0?south:targets[0];
+      return transport(baseView,mix(z,to,ease((f-(i===0?.73:.56))/(i===0?.27:.44))));
+    }
+    return transport(baseView,z);
+  }
+  if(j===29&&f>.73){
+    const u=ease((f-.73)/.27),v=mix(targets[29],pole,u);
+    const [,up]=transport(frames[29],v);
+    const right=unit(cross(mix(up,unit(plus(north,pole,-dot(north,pole))),u),v));
+    return [right,cross(v,right),v];
+  }
+  const time=clamp(j+f-.5,0,29),k=Math.floor(time);
+  return transport(frames[k],mix(targets[k],targets[Math.min(29,k+1)],ease(time-k)));
+}
+const finalNote=$("flowNote").innerHTML;
+function globe(s,j,f){
+  const build=s.i===0,flip=s.i===1,flow=s.i===2,last=j===s.n-1;
+  const {R,ctx,stroke,fill,circle,letter,scale}=prepare(s.canvas);
+  if(s.follow.checked)s.view=autoView(s.i,j,f);
+  const m=build?null:flip?moves[j]:flows[j];
+  const u=build?ease((f-(j===0?.53:.38))/.34):flip?ease((f-(last?.12:.23))/(last?.4:.68)):
+    last?ease((f-.39)/.3):ease((f-.12)/.76);
+  const normalize=!build&&last&&u===1;
+  const P=build?start.slice(0,4+j):normalize?
+    (flip?balance(ease((f-.56)/.44)):finish(ease((f-.73)/.27))):m.at(u);
+  const flat=flow&&((j===28&&u===1)||(j===29&&u===0));
+  const added=build?abc[j+3]:"";
+  const opening=flip&&u<1?m.leave:"",closing=flip&&!normalize?m.enter:"";
+  const active=flow&&u<1&&!flat?m.e:"";
+  const rim=circle(0,0,R),sky=ctx.createRadialGradient(-.32*R,-.47*R,0,0,0,1.12*R);
+  sky.addColorStop(0,"white");sky.addColorStop(.74,"#f2f6fa");sky.addColorStop(1,"#d6e1ed");
+  fill(rim,sky);
+  const coords=P.map(v=>s.view.map(axis=>dot(axis,unit(v.slice(1)))));
+  const caps=P.map(([T],i)=>boundary(coords[i],T/Math.hypot(1,T),1/Math.hypot(1,T),R));
+  const keyColor=k=>k===added?gold:opening.includes(k)?red:closing.includes(k)?green:
+    flat&&"AF".includes(k)?gold:active[0]===k?gold:active[1]===k?red:blue;
+  const alpha=k=>k===added?u:1;
+  for(const [i,cap] of caps.entries()){
+    const k=abc[i],color=keyColor(k),hot=color!==blue;
+    const paint=color===gold?"#ffc040":color===red?"#f58d6c":color===green?"#38bb9d":"#66a9df";
+    fill(cap.fill,paint,alpha(k)*(hot?.48:flow?.235:.32));
+    stroke(cap.back,color,1.2,alpha(k)*(hot?.55:.19),[2,4]);
+  }
+  stroke(rim,"#96aabe",1.25);
+  for(const [i,cap] of caps.entries()){
+    const k=abc[i],color=keyColor(k);
+    stroke(cap.front,color,color===blue?1.65:2.6,alpha(k));
+  }
+  function arc(e,c,width,opacity,dash=[],hot=false){
+    const g=geodesic(coords[idx(e[0])],coords[idx(e[1])],R);
+    if(hot)stroke(g.front,"white",width+1.9,opacity*.88);
+    stroke(g.front,c,width,opacity,dash);
+    if(hot||!flow)stroke(g.back,c,width*.8,opacity*(hot?.62:.26),[3,4]);
+  }
+  if(s.lines.checked)for(const e of build?graphs[j+1]:flip&&!normalize?m.common:edges){
+    if(e===active||flat&&e==="BC")continue;
+    const done=flow&&(m.weights[e]===0||e===m.e&&u===1);
+    if(build&&e.includes(added))arc(e,gold,1.95,u);
+    else arc(e,done?green:navy,done?1.75:1.12,done?.87:.55);
+  }
+  if(opening)arc(opening,red,2.65,1,u===0?[]:[7,5],true);
+  if(closing)arc(closing,green,2.75,1,u===1?[]:[2.2,4.4],true);
+  if(active)arc(active,red,2.7,1,[6,4],true);
+  if(flat){
+    arc("BC",red,2.45,1,[],true);
+    // A and F meet at the lightlike direction D_A + D_F. AF is not an edge.
+    const pt=unit(plus(P[0],P[5]).slice(1)),[x,y,z]=s.view.map(a=>dot(a,pt));
+    if(z>=0){
+      const marker=circle(x*R,-y*R,5*scale);
+      fill(marker,gold);stroke(marker,"white",1.8);
+    }
+  }
+  const seen=[];
+  for(const [i,[x,y,z]] of coords.entries()){
+    const k=abc[i],c=keyColor(k),hot=c!==blue;
+    if(z<0&&!hot&&(!build||i>=3||z<-.69))continue;
+    const factor=z<0?.92:1;
+    const px=x*R*factor,py=-y*R*factor;
+    const size=clamp((hot?17:14)*scale,11,20);
+    if(!hot&&seen.some(([a,b])=>Math.hypot(px-a,py-b)<size))continue;
+    seen.push([px,py]);
+    letter(px,py,k,hot?c:navy,size,alpha(k)*(z>=0?1:.70));
+  }
+  if(build){
+    const count=j+3+(u>0?1:0);
+    return [count+" of 12",count>3?abc[count-1]+" in "+gaps[count-4]:"A, B, C",String(3*count-6)];
+  }
+  if(flip)return [normalize?(f===1?"8 of 8 complete":"8 of 8 · Equalizing radii"):(j+1)+" of 8",
+    m.leave+"  ·  "+measure(P,m.leave).toFixed(3),m.enter+"  ·  "+measure(P,m.enter).toFixed(3)];
+  const note=flat?"A and F now touch at the same point as B and C. The four sides of ABFC have weight 0. Theorem 4.2 allows this flat quadrilateral. AF stays a nonedge as we change BC.":
+    s.time===30?"Every disk now meets five neighbors at right angles. In this symmetric packing all twelve disks have the same angular radius, approximately 48.03°.":finalNote;
+  if($("flowNote").innerHTML!==note)$("flowNote").innerHTML=note;
+  if(normalize)return [f===1?"All 30 complete":"30 of 30 · Equalizing radii","0 on every edge","90° on every edge"];
+  if(flat)return ["29 complete · BC next","1 on BC  ·  0 elsewhere","0° on BC  ·  90° elsewhere"];
+  const d=clamp(measure(P,m.e),0,1);
+  return [(j+1)+" of 30  ·  "+m.e,d.toFixed(3)+" → 0",
+          (Math.acos(d)*360/tau).toFixed(1)+"° → 90°"];
+}
+function render(s){
+  const t=s.time,j=Math.max(0,Math.ceil(t)-1),f=t-j;
+  const values=globe(s,j,f);
+  values.forEach((x,i)=>{if(s.labels[i].textContent!==x)s.labels[i].textContent=x});
+  s.slider.value=Math.round(t*1000);
+  s.slider.setAttribute("aria-valuetext",values.join(", "));
+  s.play.textContent=s.playing?"Pause":t===s.n?"Replay":"Play";
+  s.prev.disabled=t===0;s.next.disabled=s.finish.disabled=t===s.n;
+  s.output.textContent=Math.ceil(t)+" / "+s.n;
+}
+let live=-1,prevTime=0,anim=0;
+function stop(s){
+  if(s.playing){s.playing=false;cancelAnimationFrame(anim);prevTime=0;render(s)}
+}
+function tick(now){
+  const s=scenes[live];if(!s?.playing)return;
+  const dt=prevTime?Math.min(.08,(now-prevTime)/1000):0;
+  prevTime=now;
+  const duration=s.i===0?(s.time<1?6.2:1.95):s.i===1?(s.time>=7?5.6:3.7):(s.time>=29?10:1.65);
+  s.time=Math.min(s.n,s.time+dt*Number($("speed").value)/duration);
+  if(s.time===s.n)s.playing=false;
+  render(s);if(s.playing)anim=requestAnimationFrame(tick);
+}
+function play(s){
+  if(live!==s.i)activate(s.i);
+  if(s.time===s.n)s.time=0;
+  s.playing=true;s.seen=true;prevTime=0;render(s);anim=requestAnimationFrame(tick);
+}
+function activate(i){
+  if(live===i)return;
+  if(live>=0&&scenes[live].playing){
+    stop(scenes[live]);
+    scenes[live].seen=false; // Resume on return unless the reader explicitly paused.
+  }
+  live=i;
+  document.querySelectorAll("nav a").forEach((a,j)=>{
+    if(i===j)a.setAttribute("aria-current","step");else a.removeAttribute("aria-current");
+  });
+  const s=scenes[i];
+  for(const scene of scenes)scene.el.inert=scene!==s;
+}
+function go(s,t){
+  stop(s);s.time=clamp(t,0,s.n);s.seen=true;render(s);
+}
+for(const s of scenes){
+  s.play.onclick=()=>s.playing?stop(s):play(s);
+  s.slider.oninput=()=>go(s,Number(s.slider.value)/1000);
+  s.prev.onclick=()=>go(s,Math.ceil(s.time)-1);
+  s.next.onclick=()=>go(s,Math.floor(s.time)+1);
+  s.finish.onclick=()=>go(s,s.n);
+  s.lines.onchange=()=>render(s);
+  new ResizeObserver(()=>render(s)).observe(s.canvas);
+  render(s);
+  const canvas=s.canvas;
+  function orbit(dx,dy){
+    s.follow.checked=false;
+    const [r,v,z]=s.view;
+    s.view=transport(s.view,unit(plus(plus(z,r,-dx),v,dy)));
+    render(s);
+  }
+  let drag=null;
+  canvas.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||!e.isPrimary)return;
+    const q=3.1/Math.min(canvas.clientWidth,canvas.clientHeight);
+    orbit((e.clientX-drag[0])*q,(e.clientY-drag[1])*q);drag=[e.clientX,e.clientY];
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null};
+  canvas.onkeydown=e=>{
+    const a={ArrowUp:[0,-.16],ArrowDown:[0,.16],ArrowLeft:[-.16,0],ArrowRight:[.16,0]};
+    if(a[e.key]){e.preventDefault();orbit(...a[e.key])}
+  };
+  s.follow.onchange=()=>render(s);
+  s.el.querySelector(".home").onclick=canvas.ondblclick=()=>{s.follow.checked=true;render(s)};
+}
+$("help").onclick=()=>{if(live>=0)stop(scenes[live]);$("about").showModal()};
+// The document scrolls normally. Only the narrative changes position. All three
+// canvases share one sticky viewport. Finish the crossfade even if scrolling stops.
+function locate(){
+  const top=matchMedia("(max-width:735px)").matches?$("visual").getBoundingClientRect().bottom:document.querySelector("header").getBoundingClientRect().bottom;
+  const h=Math.max(1,innerHeight-top),mid=top+h/2;
+  const boxes=pages.map(el=>el.getBoundingClientRect());
+  let i=boxes.findIndex(b=>b.bottom>mid);
+  if(i<0)i=2;
+  activate(i);
+  const fades=[1,...boxes.slice(1).map(b=>ease(.5+(mid-b.top)/(.58*h))),0];
+  for(const [k,s] of scenes.entries()){
+    const opacity=reduced?(i===k?1:0):fades[k]-fades[k+1];
+    // The incoming canvas has an opaque white ground, so the outgoing layer
+    // stays opaque until covered. Only one set of controls is interactive.
+    s.canvas.style.opacity=k<=i?1:0;
+    const article=pages[k].querySelector("article");
+    article.style.opacity=reduced?1:opacity;
+  }
+  const current=scenes[i];
+  if(fades[i]-fades[i+1]>.9&&!current.seen&&!reduced&&!document.hidden&&!$("about").open)play(current);
+}
+let queued=false;
+function scrolled(){
+  if(!queued)requestAnimationFrame(()=>{queued=false;locate()});
+  queued=true;
+}
+addEventListener("scroll",scrolled,{passive:true});
+addEventListener("resize",scrolled);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&live>=0)stop(scenes[live]);else locate()});
+document.addEventListener("keydown",e=>{
+  if($("about").open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches("input,button,select,a"))return;
+  if(e.key===" "&&live>=0){e.preventDefault();scenes[live].play.click()}
+  if(e.key==="?")$("help").click();
+});
+locate();
+})();
+</script>
+</body>
+</html>

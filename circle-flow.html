@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CircleFlow · From tangency to right angles</title>
+<style>
+:root{--ink:#212328;--line:#dcdde0;--muted:#626770;--blue:#2e80c1;--gold:#d99714;--purple:#885ab8;--active:#c64326}
+*{box-sizing:border-box}
+body{margin:0;background:white;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;padding:23px 24px 28px;margin:auto}
+header,.controls,.legend,.tools,.setting,.status,.bar{display:flex;align-items:center}
+header{gap:16px;justify-content:space-between}
+h1{font-size:27px;letter-spacing:-1.12px;line-height:1.2;font-weight:680;margin:0}
+.tools{gap:16px}
+.setting{color:var(--muted);font-size:12px;gap:8px}
+button,select{color:var(--ink);background:white;font:inherit;min-height:39px;border:1px solid var(--line);border-radius:2px;padding:0 13px;cursor:pointer;white-space:nowrap}
+select{padding:0 7px;font-size:13px;border-radius:0}
+button:hover,select:hover{background:#f8f9fa;border-color:#abb0b6}
+button:disabled{color:#aaa;cursor:default;background:white;border-color:#e8e8e8}
+button.primary{color:white;background:var(--ink);border-color:var(--ink);min-width:84px}
+button.primary:hover{background:#393d42}
+.icon{width:39px;font-size:18px;font-weight:550;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.scene{position:relative;width:100%;height:clamp(335px,calc(100svh - 335px),605px);margin:4px auto 0}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas:active{cursor:grabbing}
+#schematic{position:absolute;top:8%;left:3%;width:clamp(104px,16%,154px);pointer-events:none}
+#graph{display:block;width:100%;height:auto;overflow:visible}
+#pin{font-size:12px;color:var(--muted);text-align:center;padding-top:3px}
+.readings{position:absolute;top:10%;right:2%;width:148px;pointer-events:none;font-size:13px;line-height:1.4}
+.readings div{display:flex;gap:5px;justify-content:space-between;align-items:baseline;padding:3px 0}
+.readings span{color:var(--muted)}.readings b{font-weight:500}
+i,var{font-family:Georgia,"Times New Roman",serif;font-size:1.12em}
+sub,sup{line-height:0}
+.bar,.status{justify-content:space-between;gap:8px}
+.bar{font-size:13px;color:var(--muted);margin-top:13px;flex-wrap:wrap;min-height:21px}
+#phase{font-weight:500;color:var(--ink)}
+.legend{gap:17px;font-size:12px;color:var(--muted);flex-wrap:wrap;margin:5px 0 10px}
+.legend span{display:inline-flex;align-items:center}
+.legend span:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--t);margin-right:6px}
+.legend .dash:before{background:transparent;width:19px;height:0;border-top:2px dashed var(--active);border-radius:0}
+.controls{gap:8px}
+#progress{margin-left:auto;color:var(--muted);font-size:13px}
+.transport{display:flex;gap:8px;align-items:center}
+#timeline{flex:1;min-width:90px;position:relative;display:flex;align-items:center;height:40px;margin:0 10px}
+input[type=range]{width:100%;padding:0;cursor:pointer;min-width:0;accent-color:var(--ink);margin:0}
+#time{appearance:none;-webkit-appearance:none;position:relative;z-index:2;background:transparent;height:36px;margin:0}
+#time::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,var(--ink) var(--fill),#dce0e4 var(--fill))}
+#time::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-5.5px;background:var(--ink);border-radius:50%;height:14px;width:14px}
+#time::-moz-range-track{height:3px;background:#dce0e4}
+#time::-moz-range-progress{background:var(--ink);height:3px}
+#time::-moz-range-thumb{background:var(--ink);border:0;width:14px;height:14px;border-radius:50%}
+#marks{position:absolute;inset:0 7px;pointer-events:none;z-index:3}
+#marks span{display:block;position:absolute;top:15px;width:2px;height:10px;margin-left:-1px;background:#898e96}
+#marks span.passed{background:var(--ink)}
+.status{margin-top:12px;border-top:1px solid var(--line);padding:12px 0 4px;font-size:13px;min-height:37px}
+.hint{font-size:12px;color:var(--muted);margin:7px 0 13px}
+details{border-top:1px solid var(--line);padding:0 0 12px}
+summary{font-size:13px;color:#536270;cursor:pointer;padding:11px 0;min-height:40px}
+.math{display:grid;grid-template-columns:minmax(280px,.94fr) 1.1fr;gap:4%;padding-bottom:16px}
+h2{font-size:16px;font-weight:600;margin:7px 0}
+h3{font-size:14px;font-weight:600;margin:12px 0 6px}
+p{margin:5px 0 10px}.math p,dialog p{font-size:13px;line-height:1.52}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:center}
+th{font:italic 17px Georgia,serif;font-weight:normal;padding:3px 4px}td{width:18%;padding:6px 0;border-bottom:1px solid #eee}
+td.on{color:#aa3419;background:#fff3ef}td.unknown{color:#61468d;background:#f5f2fa}
+.math .tools{flex-wrap:wrap;gap:8px;margin:12px 0}
+.math button{min-height:36px;padding:0 10px;font-size:13px}
+.light{color:var(--muted)}
+#helpPanel{color:var(--ink);background:white;max-width:min(440px,92vw);border:1px solid var(--line);padding:22px 25px 17px}
+#helpPanel::backdrop{background:#161c2663}
+#helpPanel h2{font-size:20px;letter-spacing:-.5px}
+#helpPanel button{float:right;margin:0 0 8px 10px}
+.sr{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+@media(max-width:825px){
+main{padding:17px 18px}.scene{height:clamp(330px,calc(100svh - 318px),56vw)}
+#schematic{left:1%;width:15%}.readings{right:0;width:125px;font-size:12px}
+.tools{gap:10px}.math{gap:20px}.setting{gap:5px}
+}
+@media(max-width:665px){
+main{padding:14px 14px 20px}header{flex-wrap:wrap;gap:10px}h1{font-size:23px}
+header .tools{width:100%;gap:9px}header .icon{position:absolute;right:14px;top:9px;min-height:35px;width:35px}
+header .setting{flex:1}select{min-height:38px;max-width:100%}
+.bar{font-size:12px;margin-top:12px}
+#schematic{display:none}.scene{height:clamp(270px,calc(100svh - 370px),96vw);margin-bottom:29px}
+.readings{top:100%;display:flex;justify-content:space-between;gap:7px;width:100%;font-size:11.5px}
+.readings div{gap:4px}.legend{margin-top:8px;gap:12px;font-size:11.5px}
+.controls{flex-wrap:wrap;gap:5px}#timeline{order:-1;flex:1 0 98%;margin:0;height:35px}#marks span{top:13px}
+#progress{font-size:12px}.transport{gap:6px}button{padding:0 11px;min-height:42px;font-size:13px}
+.status{margin-top:10px;font-size:12px}.math{display:block}.hint{margin:6px 0 10px}#pin{text-align:left}
+}
+@media(max-width:440px){.tools .setting{display:grid;gap:3px;min-width:0}.tools .setting:first-child{flex:1.3}.setting select{width:100%;font-size:12px;padding:0 4px}.math .tools .setting{display:flex}.legend{gap:10px}.legend span:before{margin-right:4px}#progress{font-size:11px}button.primary{min-width:62px}.transport button{padding:0 9px}.readings span{font-size:11px}}
+@media(max-width:358px){#progress{display:none}.legend{gap:6px}.readings div{display:grid;text-align:center;gap:0}.scene{margin-bottom:47px}.bar{gap:2px}.hint{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>CircleFlow</h1>
+<div class="tools">
+<label class="setting">Flow<select id="flow"><option value="0">To right angles</option><option value="1">A collapsing disk</option></select></label>
+<label class="setting">Show<select id="view"><option value="both">Disks + edges</option><option value="disks">Disks only</option><option value="graph">Edges only</option></select></label>
+<button class="icon" id="help" aria-label="How to use CircleFlow" aria-haspopup="dialog">?</button>
+</div>
+</header>
+<div class="bar"><span id="phase"></span><span id="weight"></span></div>
+<div class="scene">
+<canvas id="globe" tabindex="0" role="img" aria-label="Rotatable spherical packing on a triangular bipyramid"></canvas>
+<div id="schematic"><svg id="graph" role="img" aria-label="Bipyramid graph with the changing edges dashed" viewBox="0 0 164 145"></svg><div id="pin"></div></div>
+<div class="readings">
+ <div><span>Radius <i>p</i></span><b id="radius"></b></div>
+ <div><span>Distance <i>pq</i></span><b id="distance"></b></div>
+ <div><span>|det <i>J</i>|</span><b id="det"></b></div>
+</div>
+</div>
+<div class="legend">
+<span style="--t:var(--blue)">a, b, c</span><span style="--t:var(--gold)">p</span><span style="--t:var(--purple)">q</span>
+<span class="dash">Changing edges</span>
+</div>
+<div class="controls">
+<div class="transport">
+<button class="primary" id="play">Play</button>
+<button id="reverse">Reverse</button>
+<button id="reset">Reset view</button>
+</div>
+<div id="timeline"><input type="range" min="0" max="4000" step="1" value="0" id="time" aria-label="Position along the flow"><div id="marks"></div></div>
+<span id="progress"></span>
+</div>
+<div class="status" id="caption"></div>
+<div class="hint">Drag to rotate · Scrub to inspect a packing · Space to play or pause · ? for help</div>
+<details id="more"><summary>More</summary>
+<div class="math">
+<section>
+<h2>Gram matrix</h2><table id="gram" aria-label="Gram matrix in disk coordinates"></table>
+<p class="light" id="gramNote"></p>
+<div class="tools">
+<button id="start">Tangency</button><button id="paper">Start of §6.4</button><button id="finish">End</button>
+</div>
+<div class="tools"><label class="setting">Speed<select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<button id="save">Save figure</button>
+</div>
+</section>
+<section>
+<h2 id="mathTitle"></h2>
+<p id="details"></p><p id="numbers"></p>
+<h3>How the disks are drawn</h3>
+<p>For a normalized disk <i>D</i> = (<i>T</i>, <i>v</i>), the spherical center is <i>v</i> / ‖<i>v</i>‖ and the radius is arccot <i>T</i>. The diagram uses orthographic projection. Measure the overlap on the sphere, since projection can change the apparent angle.</p>
+<p class="light">The entries of <i>G</i> are Lorentz products. The pinned Jacobian <i>J</i> differentiates the free edge measurements and half the squared norms of the two unpinned disks. Each frame evaluates the closed-form solution for the current weights.</p>
+</section>
+</div>
+</details>
+<div id="announce" class="sr" aria-live="polite"></div>
+</main>
+<dialog id="helpPanel" aria-labelledby="how">
+<form method="dialog"><button class="icon" aria-label="Close help">×</button></form>
+<h2 id="how">CircleFlow</h2>
+<p>Two motions of a triangular bipyramid accompany §6.4 of John C. Bowers’s <i>A proof of the Koebe–Andre’ev–Thurston theorem via flow from tangency packings</i>.</p>
+<p>Each motion begins at a tangency packing. The initial steps put the disks in the positions used in the paper. Choose <b>More</b> to jump directly to §6.4 or inspect all the inversive distances.</p>
+<p>Blue marks the three equatorial disks. Gold and purple mark the poles <i>p</i> and <i>q</i>. The dashed red arcs join the centers of disks whose inversive distance changes. Distant curves are faint. Rotate to see the other side.</p>
+<p>A weight of 1 means tangency on an edge. A weight of 0 means a right angle. The poles are the only nonneighbors. In the first example, the flat quadrilateral and the opposite hemispheres are allowed. The latter give the exceptional case of Theorem 4.2. Proposition 5.4a still gives full rank.</p>
+<p>In the second motion, the five-disk data are KAT for <i>t</i> = <i>d</i><sub>bc</sub> &gt; 0. At zero the separating triangle <i>abc</i> has angle sum π. The cross marks the limiting point of <i>p</i>. Deleting <i>p</i> leaves the tetrahedral graph on <i>a,b,c,q</i>, excluded in §3.1. Retrace follows the path back through positive <i>t</i>.</p>
+<p class="light">Drag or use the arrow keys to rotate. Double-click to reset the view. Use Space for playback, R to reverse, and the bracket keys to step between stages.</p>
+</dialog>
+<script id="geometry">
+"use strict";
+// Coordinates are ordered (T,x,y,z), with Lorentz signature (+---).
+const Flow = (() => {
+  const names = ["a","b","c","p","q"];
+  const edges = ["ab","bc","ac","pa","pb","pc","qa","qb","qc"];
+  const stages = [
+    [["qa","qb","qc"],["pc"],["pb"],["pa"]],
+    [["ac"],["bc"]]
+  ];
+  const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const len = a => Math.hypot(...a);
+  const scale = (a,k) => a.map(x=>x*k);
+  const unit = a => scale(a,1/len(a));
+  const lorentz = (a,b) => a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3];
+  const clamp = (x,lo,hi) => Math.max(lo,Math.min(x,hi));
+  // Solve three prescribed products with A, B, (1,-1,-1,0), then the unit norm.
+  function pole(a,b,c,side=1){
+    return [a+(b+c)/2,-a,(c-b)/2,side*Math.sqrt(1+a*b+a*c+b*c)];
+  }
+  // For t=0 in the second example, omit P entirely. Only its center has a limit.
+  function sample(kind,position,direction=1){
+    const runs=stages[kind], end=runs.length, s=clamp(position,0,end);
+    const part=clamp(direction<0?Math.ceil(s)-1:Math.floor(s),0,end-1);
+    const f=i=>clamp(1+i-s,0,1);
+    const active=runs[part], d=f(part);
+    const D={a:[0,1,0,0],b:[1,-1,1,0]};
+    const pins=kind===0 && part===0?"pab":"qab";
+    let pq,det,angleSum=0,bound=0;
+    if(kind===0){
+      D.c=[1,-1,-1,0];
+      D.q=pole(f(0),f(0),f(0),-1);
+      D.p=pole(f(3),f(2),f(1));
+      pq=lorentz(D.p,D.q);
+      det=4*Math.abs(D.p[3]*D.q[3]);
+    }else{
+      D.q=[1,-1,-1,0];
+      const k=f(0), t=f(1);
+      D.c=pole(k,t,1);
+      angleSum=Math.acos(k)+Math.acos(t);
+      det=4*(1+k)*(1+t); // At t=0, the one-sided limit only.
+      if(t>0){
+        const u=4*D.c[3]/(k+t), h=u*u/4;
+        D.p=[1+h,-1,h-1,u];
+        pq=2*h-1;
+        if(k===0) bound=4*(t+2)/(t*t*t);
+      }else{D.p=null; pq=bound=Infinity;}
+    }
+    // Store the prescribed entries directly to avoid cancellation for a vanishing p.
+    // The check script independently recomputes the products and both Jacobian blocks.
+    const w={};
+    for(const e of edges) w[e]=1;
+    runs.forEach((step,i)=>step.forEach(e=>w[e]=f(i)));
+    const G=names.map(a=>names.map(b=>!D[a]||!D[b]?null:a===b?-1:w[a+b]??w[b+a]??pq));
+    const sphere={};
+    for(const key of names){
+      const v=D[key];
+      if(!v) continue;
+      const rad=Math.atan2(1,v[0]);
+      sphere[key]={n:unit(v.slice(1)),r:rad,h:v[0]/Math.hypot(1,v[0]),sin:1/Math.hypot(1,v[0])};
+    }
+    return {kind,s,part,end,active,d,pins,D,sphere,w,G,det,pq,angleSum,bound,missing:!D.p};
+  }
+  return {sample,dot,len,scale,unit,lorentz,clamp,names,edges,stages};
+})();
+</script>
+<script>
+"use strict";
+(() => {
+const $ = id=>document.getElementById(id);
+const {sample,dot,len,scale,unit,clamp,names,edges,stages}=Flow;
+const globe=$("globe"), time=$("time"), tau=2*Math.PI, deg=180/Math.PI;
+const ink={a:"#236fac",b:"#236fac",c:"#236fac",p:"#b47700",q:"#7751a9"};
+const color={a:"#478fd1",b:"#478fd1",c:"#478fd1",p:"#f0ae26",q:"#9261c6"};
+const active="#c34329", line="#344455";
+let kind=0,pos=0,dir=1,running=false,previous=0,animation=0,hold=0,az,el;
+function home(){
+  az=kind ? 1.05 : Math.PI+.21;
+  el=kind ? .48 : .18;
+}
+home();
+function frame(){
+  const sa=Math.sin(az),ca=Math.cos(az),se=Math.sin(el),ce=Math.cos(el);
+  const right=[-sa,ca,0],up=[-ca*se,-sa*se,ce],front=[ca*ce,sa*ce,se];
+  return n=>[dot(n,right),dot(n,up),dot(n,front)];
+}
+// Each boundary has equation n·x=h on the unit sphere. Split its projection at
+// z=0 and close the visible cap along the actual limb, not along a straight chord.
+function boundary(n,h,sin,R){
+  const [x,y,z]=n,w=Math.hypot(x,y),a=w>1e-12?x/w:1,b=w>1e-12?y/w:0;
+  function trace(lo,hi){
+    const path=new Path2D(),count=Math.max(10,Math.ceil((hi-lo)*Math.sqrt(R*sin*2.8)));
+    for(let i=0;i<=count;i++){
+      const t=lo+(hi-lo)*i/count, u=h*w-sin*z*Math.sin(t),v=sin*Math.cos(t);
+      path.lineTo(R*(u*a-v*b),-R*(u*b+v*a));
+    }
+    return path;
+  }
+  if(w<=h+1e-13){
+    const path=trace(0,tau); path.closePath();
+    return z<0?{back:path}:{front:path,fill:path};
+  }
+  const t=Math.asin(clamp(-h*z/(sin*w),-1,1)),stop=Math.PI-t;
+  const front=trace(t,stop),back=trace(stop,tau+t),fill=new Path2D(front);
+  const mid=Math.atan2(y,x),beta=Math.acos(clamp(h/w,0,1));
+  fill.arc(0,0,R,-mid+beta,-mid-beta,true);
+  fill.closePath();
+  return {front,back,fill};
+}
+// Shorter great-circle arcs, split into visible and hidden segments.
+function geodesic(a,b,R){
+  const angle=Math.acos(clamp(dot(a,b),-1,1)),n=Math.max(3,Math.ceil(angle*Math.sqrt(R*2)));
+  const front=new Path2D(),back=new Path2D();
+  let last=a,visible=a[2]>=0,cur=visible?front:back;
+  cur.moveTo(a[0]*R,-a[1]*R);
+  for(let i=1;i<=n;i++){
+    const u=Math.sin(angle*(1-i/n)),v=Math.sin(angle*i/n);
+    const p=i===n?b:unit(a.map((x,j)=>x*u+b[j]*v));
+    if((p[2]>=0)!==visible){
+      const frac=last[2]/(last[2]-p[2]),c=unit(last.map((x,j)=>x+frac*(p[j]-x)));
+      cur.lineTo(c[0]*R,-c[1]*R);
+      visible=!visible;cur=visible?front:back;cur.moveTo(c[0]*R,-c[1]*R);
+    }
+    cur.lineTo(p[0]*R,-p[1]*R);last=p;
+  }
+  return {front,back};
+}
+function draw(cv,m,exporting=false){
+  const W=exporting?900:cv.clientWidth,H=exporting?900:cv.clientHeight;
+  if(!W||!H)return;
+  const side=exporting||window.innerWidth<=665?0:Math.min(W*.222,179);
+  const R=Math.min(H*.456,(W/2-side)*.942);
+  const dpr=exporting?3:Math.min(window.devicePixelRatio||1,3);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  }
+  const g=cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  if(exporting){g.fillStyle="white";g.fillRect(0,0,W,H)}
+  g.translate(W/2,H/2);
+  g.lineJoin="round";g.lineCap="round";
+  const rotate=frame(),coords={},caps={},graph={};
+  const showD=$("view").value!=="graph",showG=$("view").value!=="disks";
+  const lineScale=exporting?1.75:clamp(R/194,.83,1.25);
+  function stroke(path,c,size,opacity=1,dash=[]){
+    if(!path)return;
+    g.save();g.globalAlpha=opacity;g.strokeStyle=c;g.lineWidth=size*lineScale;
+    g.setLineDash(dash.map(x=>x*lineScale));g.stroke(path);g.restore();
+  }
+  const world=new Path2D();world.arc(0,0,R,0,tau);
+  const sky=g.createRadialGradient(-.34*R,-.46*R,.02*R,-.16*R,-.20*R,1.26*R);
+  sky.addColorStop(0,"#fff");sky.addColorStop(.64,"#f6f9fc");sky.addColorStop(.89,"#e8eff5");sky.addColorStop(1,"#cedce9");
+  g.fillStyle=sky;g.fill(world);
+  for(const k of names){
+    const disk=m.sphere[k];
+    if(!disk)continue;
+    const n=coords[k]=rotate(disk.n);
+    if(showD){
+      const cap=caps[k]=boundary(n,disk.h,disk.sin,R);
+      if(cap.fill){
+        g.save();g.fillStyle=color[k];g.globalAlpha=k==="p"?.51:k==="q"?.36:.32;g.fill(cap.fill);g.restore();
+      }
+    }
+  }
+  if(showG)for(const e of edges){
+    const a=coords[e[0]],b=coords[e[1]];
+    if(a&&b)graph[e]=geodesic(a,b,R);
+  }
+  const opposite=m.kind===0&&m.s===m.end;
+  if(showD)for(const [k,cap] of Object.entries(caps)){
+    if(opposite&&(k==="p"||k==="q"))continue;
+    stroke(cap.back,ink[k],1.32,.38,[3,4]);
+  }
+  for(const [e,path] of Object.entries(graph)){
+    const changing=m.active.includes(e);
+    stroke(path.back,changing?active:line,changing?2.3:1.05,changing?.62:.26,changing?[6,4]:[2,4]);
+  }
+  stroke(world,"#8094a7",1.1,.94);
+  if(showD)for(const [k,cap] of Object.entries(caps)){
+    if(opposite&&(k==="p"||k==="q")) continue;
+    stroke(cap.front,ink[k],k==="p"||k==="q"?2.35:1.85);
+  }
+  if(showD&&opposite){
+    stroke(caps.q.front,ink.q,2.8);
+    stroke(caps.p.front,ink.p,2.8,1,[7,7]);
+  }
+  for(const [e,path] of Object.entries(graph)){
+    if(!m.active.includes(e))stroke(path.front,line,1.1,.74);
+  }
+  for(const e of m.active)if(graph[e]){
+    stroke(graph[e].front,"#fff",4.4,.75);
+    stroke(graph[e].front,active,2.65,1,[6,4]);
+  }
+  if(m.missing)coords.p=rotate([0,1,0]);
+  const occupied=[],font=exporting?28:clamp(R*.088,15,21);
+  const markers=Object.keys(coords).map(k=>{
+    const [x,y,z]=coords[k];return {key:k,x:x*R,y:-y*R,z};
+  }).sort((a,b)=>b.z-a.z);
+  for(const {key:k,x,y,z} of markers){
+    const far=z<0,small=k==="p"&&(m.missing||R*m.sphere.p.sin<10);
+    const size=small?2.1:4.5,rad=size*lineScale;
+    g.save();
+    g.globalAlpha=far?.76:1;
+    if(m.missing&&k==="p"){
+      g.strokeStyle=ink.p;g.lineWidth=2*lineScale;g.beginPath();
+      for(let i of [-1,1]){g.moveTo(x-5*lineScale,y+i*5*lineScale);g.lineTo(x+5*lineScale,y-i*5*lineScale)}g.stroke();
+    }else if(!small||!showD){
+      g.beginPath();g.arc(x,y,rad,0,tau);
+      g.fillStyle=far?"#fff":ink[k];g.fill();g.strokeStyle=far?ink[k]:"#fff";g.lineWidth=1.6*lineScale;g.stroke();
+    }
+    g.restore();
+    // Direct labels stay clear of nearby centers, including near tangencies.
+    let best=-Infinity,dx=0,dy=0;
+    for(let i=0;i<16;i++){
+      const t=i*tau/16,rx=Math.cos(t),ry=Math.sin(t);
+      const nx=x+font*.97*rx,ny=y+font*.97*ry;
+      let score=(x*rx+y*ry)/R + .18*rx-.15*ry;
+      if(Math.abs(ny)>H/2-font*.63||Math.abs(nx)>W/2-font*.63)score-=25;
+      for(const a of occupied)if(Math.hypot(nx-a[0],ny-a[1])<font*1.07)score-=19;
+      for(const a of markers)if(a.key!==k&&Math.hypot(nx-a.x,ny-a.y)<font*.95)score-=20;
+      for(const e of Object.keys(graph))if(e.includes(k)){
+        const other=coords[e.replace(k,"")],self=coords[k],dt=dot(self,other);
+        const vx=other[0]-self[0]*dt,vy=-other[1]+self[1]*dt;
+        if((vx*rx+vy*ry)>.79*Math.hypot(vx,vy))score-=3;
+      }
+      if(score>best){best=score;dx=nx;dy=ny}
+    }
+    occupied.push([dx,dy]);
+    g.save();g.font="italic "+font+"px Georgia, serif";g.textBaseline="middle";g.textAlign="center";
+    g.lineWidth=3*lineScale;g.strokeStyle="rgba(255,255,255,.97)";g.strokeText(k,dx,dy);
+    g.fillStyle=far?"#435367":"#142333";g.fillText(k,dx,dy);g.restore();
+  }
+}
+const point={a:[16,130],b:[148,130],c:[82,56],p:[82,100],q:[82,12]};
+let diagramID="";
+function graphInset(m){
+  const key=[m.kind,m.part,m.missing].join();
+  if(key===diagramID)return;
+  diagramID=key;
+  let art="";
+  for(const e of edges){
+    if(m.missing&&e.includes("p"))continue;
+    const [x,y]=point[e[0]],[a,b]=point[e[1]],on=m.active.includes(e);
+    art+='<path d="M'+x+' '+y+'L'+a+' '+b+'" fill="none" stroke="'+(on?active:"#99a3ae")+'" stroke-width="'+(on?2.6:1.55)+'" '+(on?'stroke-dasharray="5 3"':'')+'/>';
+  }
+  for(const k of names){
+    if(m.missing&&k==="p")continue;
+    const [x,y]=point[k];
+    art+='<circle cx="'+x+'" cy="'+y+'" r="11.6" fill="'+ink[k]+'" stroke="white" stroke-width="1.5"/><text x="'+x+'" y="'+(y+4.7)+'" text-anchor="middle" font-family="Georgia,serif" font-size="16" font-style="italic" fill="white">'+k+'</text>';
+  }
+  $("graph").innerHTML=art;
+  $("pin").innerHTML=m.missing?'Tetrahedron <i>K</i>₄ · excluded':'Pinned face <i>'+m.pins+'</i>';
+  $("graph").setAttribute("aria-label",m.missing?"Four surviving disks form the excluded tetrahedral graph":"Bipyramid graph with the changing edges dashed");
+}
+
+function fixed(x,n=3){
+  if(x===null)return "—";
+  if(x===Infinity)return "∞";
+  if(x!==0&&(Math.abs(x)>=10000||Math.abs(x)<.5*10**-n))return x.toExponential(2).replace("e+","e");
+  return x.toFixed(n);
+}
+function words(m){
+  if(m.s===0)return "All nine edges are tangent. The poles p and q are the only nonneighbors.";
+  if(m.missing)return "The angle sum on the separating triangle abc reaches 180°, so the five-disk data fail KAT. Removing the collapsed p leaves a tetrahedron, also excluded by §3.1.";
+  if(m.kind===0){
+    if(m.s===4)return "Allowed exception (Theorem 4.2). The poles are opposite hemispheres. Proposition 5.4a still gives full rank, so we can reverse the flow.";
+    if(m.s===3)return "Allowed degeneracy. The disks p, b, q, c form a flat quadrilateral. Its zero-weight cycle bounds two faces, as §3.1 requires.";
+    if(m.s===2)return "The first example of §6.4 starts here. The pinned face qab has a singular Gram matrix.";
+    if(m.s===1)return "Disk q is now a hemisphere. The pins switch between pab and qab here.";
+    return ["The three overlaps at q change together. The disks p, a and b stay fixed.",
+            "The boundary of q meets all three equatorial circles at right angles. Only pc changes.",
+            "The first flow in §6.4 changes pb while pc stays at zero.",
+            "The final flow changes pa. The boundaries of p and q coincide at the right endpoint."][m.part];
+  }
+  if(m.s===1)return "The second example of §6.4 starts here. Edge ac has weight zero and bc is tangent.";
+  return m.part===0?"The face qab stays fixed. The two free disks c and p move as the overlap at ac changes.":
+    "The five-disk data are KAT for t > 0. As t → 0, p shrinks and the angle sum on abc approaches 180°.";
+}
+function math(m){
+  if(!$("more").open)return;
+  let header='<thead><tr><th></th>'+names.map(k=>'<th scope="col">'+k+'</th>').join("")+'</tr></thead>';
+  $("gram").innerHTML=header+'<tbody>'+names.map((a,i)=>'<tr><th scope="row">'+a+'</th>'+names.map((b,j)=>{
+    let v=m.G[i][j],one=m.active.includes(a+b)||m.active.includes(b+a),non=a+b==="pq"||a+b==="qp";
+    const text=v===null?"—":v===-1?"−1":v===0||v===1?v:fixed(v,v>=100?1:3);
+    return '<td class="'+(one?'on':non?'unknown':'')+'">'+text+'</td>';
+  }).join("")+'</tr>').join("")+'</tbody>';
+  $("gramNote").textContent=m.missing?"No row or column for p exists at the limit. Dashes mark its missing entries.":"Changing edge entries are red. The distance across the nonedge pq is purple.";
+  $("mathTitle").textContent=m.kind?"Why the limit is excluded":"Allowed degeneracies · Theorem 4.2";
+  const start=m.kind?1:2;
+  $("paper").disabled=m.s===start;
+  $("start").disabled=m.s===0;
+  $("finish").disabled=m.s===m.end;
+  const pin='The pinned face is <i>'+m.pins+'</i>. ';
+  if(!m.kind){
+    $("details").innerHTML=pin+(m.s<2?
+      "Keep the three equatorial disks tangent. First lower the three weights at <i>q</i> together, then lower the weight on <i>pc</i>. This gives the starting configuration of the first example.":
+      "Write <i>r</i> = <i>d</i><sub>pa</sub> and <i>s</i> = <i>d</i><sub>pb</sub>. The nonedge has distance √(1 + <i>rs</i>) and |det <i>J</i>| is four times this distance. The Gram matrix of the three pins is singular throughout these last two steps.");
+    $("numbers").innerHTML=m.s<2?"The last two steps hold the three weights at <i>q</i> and the weight on <i>pc</i> at zero.":"<i>r</i> = "+fixed(m.w.pa)+" &nbsp;·&nbsp; <i>s</i> = "+fixed(m.w.pb)+" &nbsp;·&nbsp; |det <i>J</i>| = "+fixed(m.det)+".";
+    $("numbers").innerHTML+=" The flat quadrilateral bounds two faces, as §3.1 requires. At the end <i>D</i><sub>p</sub> = −<i>D</i><sub>q</sub>. This is the exception to the convex section conclusion of Theorem 4.2. Proposition 5.4a still gives full rank.";
+  }else{
+    $("details").innerHTML=pin+"The separating triangle <i>abc</i> has overlap angle sum "+fixed(m.angleSum*deg,2)+"°. It must stay strictly below 180°. "+(m.s<1?
+      "Lowering the weight on <i>ac</i> from 1 to 0 brings us to the start of the second example.":
+      "With <i>t</i> = <i>d</i><sub>bc</sub> &gt; 0 and <i>d</i><sub>ac</sub> = 0, we have <i>d</i><sub>pq</sub> = 8(1 + <i>t</i>)/<i>t</i>² − 1 and |det <i>J</i>| = 4(1 + <i>t</i>).");
+    $("numbers").innerHTML=m.missing?"Here no proper geodesic realization exists at the five-vertex limit. The cross marks the limiting point of <i>p</i>. Along the path |det <i>J</i>| tends to 4 while ‖<i>J</i>⁻¹‖₂ diverges.":m.s>=1?
+       "The rate of change of the time coordinate of <i>p</i> gives ‖<i>J</i>⁻¹‖₂ ≥ 4(<i>t</i> + 2)/<i>t</i>³ = "+fixed(m.bound,2)+".":"Of the two disks tangent to <i>a</i>, <i>b</i> and <i>c</i> we take <i>p</i> to be the one distinct from <i>q</i>.";
+    $("numbers").innerHTML+=" Theorem 4.4 requires the limiting data themselves to be KAT. At zero the separating triangle violates §3.1. Removing <i>p</i> leaves the tetrahedral graph <i>K</i>₄, excluded separately by the same definition.";
+  }
+}
+function display(notify=false){
+  const m=sample(kind,pos,dir);
+  draw(globe,m);graphInset(m);math(m);
+  $("radius").textContent=m.missing?"→ 0°":fixed(m.sphere.p.r*deg,2)+"°";
+  $("distance").textContent=m.missing?"→ ∞":fixed(m.pq);
+  $("det").textContent=m.missing?"→ 4":fixed(m.det);
+  const at=m.s===0?"Tangency":m.missing?"Excluded limit":m.s===m.end?"Opposite hemispheres":
+           m.s===(kind?1:2)?"Start of §6.4":m.s===3?"Flat quadrilateral":
+           m.s===1?"Change of pins":(m.s<(kind?1:2)?"From tangency":"§6.4");
+  $("phase").innerHTML=at+' &nbsp;·&nbsp; <i>'+m.active.join(", ")+'</i>';
+  $("weight").textContent=(m.missing?"Limiting weight ":"Weight ")+fixed(m.d)+"  ·  "+fixed(Math.acos(m.d)*deg,1)+"° overlap";
+  $("progress").textContent=m.missing?"Limit":m.s===m.end?"Complete":"Step "+(m.part+1)+" of "+m.end;
+  $("caption").textContent=words(m);
+  $("play").textContent=running?"Pause":(pos===m.end&&dir>0?"Replay":"Play");
+  $("reverse").textContent=dir===-1&&pos>0?"Forward":m.missing?"Retrace":"Reverse";
+  $("reverse").disabled=pos===0&&!running;
+  time.value=Math.round(m.s*1000);
+  time.style.setProperty("--fill",(100*m.s/m.end)+"%");
+  time.setAttribute("aria-valuetext",at+", "+m.active.join(", ")+" at "+fixed(m.d));
+  [...$("marks").children].forEach((el,i)=>el.classList.toggle("passed",pos>=i+1));
+  if(notify)$("announce").textContent=words(m);
+}
+function pause(){
+  running=false;cancelAnimationFrame(animation);previous=hold=0;
+}
+function go(s){
+  pause();dir=1;pos=clamp(s,0,stages[kind].length);display(true);
+}
+function tick(now){
+  if(!running)return;
+  const dt=previous?Math.min(.08,(now-previous)/1000):0;
+  previous=now;
+  const end=stages[kind].length;
+  const advance=dt*Number($("speed").value);
+  if(hold>0){hold-=advance;animation=requestAnimationFrame(tick);return}
+  let next=pos+dir*advance/(kind?7:4.5);
+  // Give readers time to inspect the exact configuration at each change of edge.
+  if(dir>0&&Math.floor(next)>Math.floor(pos)){next=Math.floor(next);hold=1.8}
+  if(dir<0&&Math.ceil(next)<Math.ceil(pos)){next=Math.ceil(next);hold=1.8}
+  pos=clamp(next,0,end);
+  if((dir>0&&pos>=end)||(dir<0&&pos<=0))pause();
+  display(!running);
+  if(running) animation=requestAnimationFrame(tick);
+}
+function run(sign){
+  pause();
+  const end=stages[kind].length;
+  if(sign>0&&pos===end)pos=0;
+  if(sign<0&&pos===0){display();return}
+  dir=sign;running=true;display();
+  animation=requestAnimationFrame(tick);
+}
+function toggle(){
+  if(running){pause();display(true)}
+  else run(pos===0?1:dir);
+}
+function changeFlow(){
+  kind=Number($("flow").value);
+  const end=stages[kind].length;
+  time.max=1000*end;
+  $("marks").innerHTML=Array.from({length:end-1},(_,i)=>'<span style="left:'+100*(i+1)/end+'%"></span>').join("");
+  home();go(0);
+}
+function help(){
+  pause();display();$("helpPanel").showModal();
+}
+$("play").onclick=toggle;
+$("reverse").onclick=()=>run(dir===-1&&pos>0?1:-1);
+$("reset").onclick=()=>{home();display()};
+$("start").onclick=()=>go(0);
+$("paper").onclick=()=>go(kind?1:2);
+$("finish").onclick=()=>go(stages[kind].length);
+$("flow").onchange=changeFlow;
+$("view").onchange=()=>display();
+$("more").ontoggle=()=>display();
+$("help").onclick=help;
+time.oninput=()=>go(Number(time.value)/1000);
+$("save").onclick=()=>{
+  const output=document.createElement("canvas");
+  draw(output,sample(kind,pos,dir),true);
+  const link=document.createElement("a");
+  link.href=output.toDataURL("image/png");
+  link.download="circle-flow-"+(kind+1)+"-"+pos.toFixed(3)+".png";
+  link.click();
+};
+function orbit(dx,dy){
+  az-=dx;el=clamp(el+dy,-Math.PI/2,Math.PI/2);
+  draw(globe,sample(kind,pos,dir));
+}
+let drag=null;
+globe.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  drag=[e.clientX,e.clientY];globe.setPointerCapture(e.pointerId);
+};
+globe.onpointermove=e=>{
+  if(!drag||!e.isPrimary)return;
+  const scale=3.15/Math.min(globe.clientWidth,globe.clientHeight);
+  orbit((e.clientX-drag[0])*scale,(e.clientY-drag[1])*scale);
+  drag=[e.clientX,e.clientY];
+};
+globe.onlostpointercapture=globe.onpointercancel=globe.onpointerup=()=>{drag=null};
+globe.ondblclick=()=>{home();display()};
+document.addEventListener("keydown",e=>{
+  if($("helpPanel").open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="?"){help();return}
+  if(e.target.matches("input,select"))return;
+  if(e.key===" "&&!e.target.matches("button,summary")){e.preventDefault();toggle();return}
+  if(e.key.toLowerCase()==="r"){if(pos>0)$("reverse").click();return}
+  if(e.key==="["||e.key==="]"){go(e.key==="["?Math.ceil(pos)-1:Math.floor(pos)+1);return}
+  const arrows={ArrowLeft:[-.14,0],ArrowRight:[.14,0],ArrowUp:[0,-.14],ArrowDown:[0,.14]};
+  if(arrows[e.key]){e.preventDefault();orbit(...arrows[e.key]);}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&running){pause();display()}});
+changeFlow();
+new ResizeObserver(()=>draw(globe,sample(kind,pos,dir))).observe(globe);
+})();
+</script>
+</body>
+</html>
