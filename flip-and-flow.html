@@ -617,7 +617,8 @@ function render(s){
   values.forEach((x,i)=>{if(s.labels[i].textContent!==x)s.labels[i].textContent=x});
   s.slider.value=Math.round(t*1000);
   s.slider.setAttribute("aria-valuetext",values.join(", "));
-  s.play.textContent=s.playing?"Pause":t===s.n?"Replay":"Play";
+  const playLabel=s.playing?"Pause":t===s.n?"Replay":"Play";
+  if(s.play.textContent!==playLabel)s.play.textContent=playLabel;
   s.prev.disabled=t===0;s.next.disabled=s.finish.disabled=t===s.n;
   s.output.textContent=Math.ceil(t)+" / "+s.n;
 }
@@ -635,6 +636,7 @@ function tick(now){
   render(s);if(s.playing)anim=requestAnimationFrame(tick);
 }
 function play(s){
+  if(s.playing)return;
   if(live!==s.i)activate(s.i);
   if(s.time===s.n)s.time=0;
   s.playing=true;s.seen=true;prevTime=0;render(s);anim=requestAnimationFrame(tick);
@@ -663,6 +665,9 @@ $("replayContact").onclick=()=>{
 };
 for(const s of scenes){
   s.play.onclick=()=>s.playing?stop(s):play(s);
+  s.play.onkeydown=e=>{
+    if(e.repeat&&(e.key==="Enter"||e.key===" "))e.preventDefault();
+  };
   s.slider.oninput=()=>go(s,Number(s.slider.value)/1000);
   s.prev.onclick=()=>go(s,Math.ceil(s.time)-1);
   s.next.onclick=()=>go(s,Math.floor(s.time)+1);
@@ -741,8 +746,11 @@ addEventListener("scroll",scrolled,{passive:true});
 addEventListener("resize",scrolled);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&live>=0)stop(scenes[live]);else locate()});
 document.addEventListener("keydown",e=>{
-  if($("about").open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches("input,button,select,a"))return;
-  if(e.key===" "&&live>=0){e.preventDefault();scenes[live].play.click()}
+  if($("about").open||e.ctrlKey||e.altKey||e.metaKey||e.target.isContentEditable||e.target.closest("input,button,select,textarea"))return;
+  if(e.key===" "&&live>=0){
+    e.preventDefault();
+    if(!e.repeat)scenes[live].play.click();
+  }
   if(e.key==="?")$("help").click();
 });
 locate();
