@@ -629,8 +629,8 @@ function activate(i){
     scenes[live].seen=false; // Resume on return unless the reader explicitly paused.
   }
   live=i;
-  document.querySelectorAll("nav a").forEach((a,j)=>{
-    if(i===j)a.setAttribute("aria-current","step");else a.removeAttribute("aria-current");
+  document.querySelectorAll('nav[aria-label="Steps"] a').forEach(a=>{
+    if(a.hash==="#"+pages[i].id)a.setAttribute("aria-current","step");else a.removeAttribute("aria-current");
   });
   const s=scenes[i];
   for(const scene of scenes)scene.el.inert=scene!==s;
@@ -698,6 +698,21 @@ let queued=false;
 function scrolled(){
   if(!queued)requestAnimationFrame(()=>{queued=false;locate()});
   queued=true;
+}
+for(const link of document.querySelectorAll('nav[aria-label="Steps"] a')){
+  link.addEventListener("click",e=>{
+    if(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+    const index=pages.findIndex(page=>"#"+page.id===link.hash);
+    if(index<0)return;
+    e.preventDefault();
+    if(location.hash!==link.hash)history.pushState(null,"",link.hash);
+    // Skip intermediate sections so their scroll-triggered playback cannot interrupt the replay.
+    pages[index].scrollIntoView({behavior:"instant"});
+    const scene=scenes[index];
+    go(scene,0);
+    locate();
+    play(scene);
+  });
 }
 addEventListener("scroll",scrolled,{passive:true});
 addEventListener("resize",scrolled);
